@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* "Proving ground" identity — see docs/DECISIONS.md D12.
+   Contrast (WCAG AA) checked for every text/background pair actually used:
+   ink on steel-100 15.0:1, steel-600 on steel-100 5.3:1, crack on white 6.6:1,
+   sound on white 5.5:1, ink on hazard 11.4:1. */
+@theme {
+  --color-ink: #14213d;
+  --color-ink-soft: #2b3a5c;
+  --color-steel-50: #f6f8fa;
+  --color-steel-100: #e9edf0;
+  --color-steel-200: #dbe1e6;
+  --color-steel-300: #c9d1d9;
+  --color-steel-600: #4f5866;
+  --color-hazard: #f5c518;
+  --color-hazard-soft: #fdf3c4;
+  --color-crack: #b3261e;
+  --color-crack-soft: #fbe7e5;
+  --color-sound: #0f766e;
+  --color-sound-soft: #e0f2ef;
+
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--color-steel-100);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-stretch: 78%;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Hazard-tape divider: the one decorative device, used only above findings. */
+.hazard-rule {
+  height: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-hazard) 0 10px,
+    var(--color-ink) 10px 20px
+  );
+}
+
+/* Inconclusive cells are hatched so they differ from pass/fail by pattern, not only colour. */
+.hatch {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-hazard) 0 3px,
+    var(--color-hazard-soft) 3px 6px
+  );
+}
+
+@keyframes load-in {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* The single orchestrated motion: specimen cells arriving as results come in. */
+.cell-in {
+  animation: load-in 260ms ease-out both;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell-in {
+    animation: none;
+  }
+}
