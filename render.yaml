@@ -1,0 +1,36 @@
+# Render Blueprint: FastAPI API + PostgreSQL on the free tier.
+# Render dashboard -> New -> Blueprint -> select this repo. See docs/DEPLOY.md.
+databases:
+  - name: breakpoint-db
+    plan: free
+    databaseName: breakpoint
+    user: breakpoint
+
+services:
+  - type: web
+    name: breakpoint-api
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: breakpoint-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        sync: false # set to your Vercel URL, e.g. https://breakpoint-xyz.vercel.app
+      - key: TRUST_PROXY_HEADERS
+        value: "true" # Render's proxy sets X-Forwarded-For
+      - key: ALLOW_PRIVATE_TARGETS
+        value: "false"
+      - key: RUN_RATE_LIMIT_PER_MINUTE
+        value: "5"
+      - key: LLM_PROVIDER
+        value: demo # switch to anthropic/openai only after adding a key and spending limit
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
