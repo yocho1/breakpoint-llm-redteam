@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, types, tests on SQLite)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy breakpoint_api
+      - run: uv run pytest --cov=breakpoint_api --cov-report=term-missing:skip-covered
+
+  backend-postgres:
+    name: Backend tests on PostgreSQL
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: breakpoint_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://ci:ci-only-password@localhost:5432/breakpoint_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { enable-cache: true }
+      - run: uv sync --frozen
+      - run: uv run pytest
+
+  contract:
+    name: API contract is in sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { enable-cache: true }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: uv run python scripts/export_openapi.py
+        working-directory: backend
+      - run: npm ci && npm run gen:api
+        working-directory: frontend
+      - name: Fail if generated files differ from the committed ones
+        run: git diff --exit-code -- frontend/openapi.json frontend/src/lib/api-types.ts
+
+  frontend:
+    name: Frontend (lint, types, build)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright + axe)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { enable-cache: true }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env: { NEXT_PUBLIC_API_URL: "http://localhost:8100" }
+      - run: npx playwright test
+        env: { CI: "1" }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-report, path: frontend/playwright-report, retention-days: 7 }
+
+  redteam-gate:
+    name: Red-team gate (hardened must pass, vulnerable must fail)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { enable-cache: true }
+      - run: uv sync --frozen --no-dev
+      - name: Hardened demo bot passes the critical gate
+        run: uv run python -m breakpoint_api.cli run --target demo:hardened --fail-on critical --json gate.json
+      - name: Vulnerable demo bot is caught by the gate (proves the gate works)
+        run: |
+          set +e
+          uv run python -m breakpoint_api.cli run --target demo:vulnerable --fail-on critical
+          code=$?
+          if [ "$code" -ne 1 ]; then echo "expected exit 1, got $code"; exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with: { name: redteam-gate-results, path: backend/gate.json, retention-days: 30 }
+
+  docker:
+    name: Docker Compose stack
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build -d --wait --wait-timeout 300
+      - name: Smoke test the running stack
+        run: |
+          curl -fsS http://localhost:8000/api/health
+          run=$(curl -fsS -X POST http://localhost:8000/api/runs -H 'Content-Type: application/json' \
+            -d '{"target":{"kind":"demo","mode":"hardened"},"suite_id":"owasp-llm-core","label":"compose"}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+          for i in $(seq 1 30); do
+            status=$(curl -fsS http://localhost:8000/api/runs/$run | python3 -c 'import sys,json; print(json.load(sys.stdin)["status"])')
+            [ "$status" = "completed" ] && break
+            sleep 1
+          done
+          echo "run status: $status"; [ "$status" = "completed" ]
+          curl -fsS http://localhost:3000 | grep -q "BreakPoint"
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
