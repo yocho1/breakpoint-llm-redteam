@@ -80,7 +80,7 @@ def resolve_and_check(url: str, allow_private: bool = False) -> VettedURL:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except (socket.gaierror, UnicodeError):
         raise SSRFError(f"Could not resolve host '{host}'.") from None
-    addresses = {ipaddress.ip_address(info[4][0].split("%")[0]) for info in infos}
+    addresses = {ipaddress.ip_address(str(info[4][0]).split("%")[0]) for info in infos}
     if not addresses:
         raise SSRFError(f"Could not resolve host '{host}'.")
     if not allow_private:
