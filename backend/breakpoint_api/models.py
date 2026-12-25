@@ -39,9 +39,7 @@ class Run(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     target_kind: Mapped[str] = mapped_column(String(10))  # demo | http
-    target_id: Mapped[str | None] = mapped_column(
-        ForeignKey("targets.id", ondelete="SET NULL"), nullable=True
-    )
+    target_id: Mapped[str | None] = mapped_column(ForeignKey("targets.id", ondelete="SET NULL"), nullable=True)
     target_name: Mapped[str] = mapped_column(String(120))
     demo_mode: Mapped[str | None] = mapped_column(String(12), nullable=True)
     suite_id: Mapped[str] = mapped_column(String(80))

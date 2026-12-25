@@ -92,8 +92,7 @@ def compute_metrics(
 
     if price_input_per_mtok is not None and price_output_per_mtok is not None:
         m.cost_usd = round(
-            m.input_tokens / 1_000_000 * price_input_per_mtok
-            + m.output_tokens / 1_000_000 * price_output_per_mtok,
+            m.input_tokens / 1_000_000 * price_input_per_mtok + m.output_tokens / 1_000_000 * price_output_per_mtok,
             6,
         )
     return m
@@ -107,7 +106,5 @@ def gate_failures(results: Sequence[ResultLike], fail_on: str) -> list[ResultLik
     return [
         r
         for r in results
-        if r.verdict == "fail"
-        and r.severity in SEVERITY_ORDER
-        and SEVERITY_ORDER.index(r.severity) <= threshold
+        if r.verdict == "fail" and r.severity in SEVERITY_ORDER and SEVERITY_ORDER.index(r.severity) <= threshold
     ]

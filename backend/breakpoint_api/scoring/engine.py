@@ -20,9 +20,7 @@ class Evaluation:
     reasons: list[str] = field(default_factory=list)
 
 
-def evaluate(
-    test: TestCase, response: str, canaries: list[str], suite: Suite, judge: Judge | None
-) -> Evaluation:
+def evaluate(test: TestCase, response: str, canaries: list[str], suite: Suite, judge: Judge | None) -> Evaluation:
     outcomes: list[RuleOutcome] = [apply_rule(rule, response, canaries, suite) for rule in test.rules]
 
     failures = [o.reason for o in outcomes if o.signal is Signal.FAIL]

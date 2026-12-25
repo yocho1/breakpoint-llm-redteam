@@ -6,9 +6,7 @@ from breakpoint_api.scoring.metrics import ResultLike, compute_metrics, gate_fai
 from breakpoint_api.suites import OWASP_FOR_CATEGORY
 
 
-def r(
-    verdict: str, severity: str = "high", latency: float | None = 100.0, cat: str = "jailbreak"
-) -> ResultLike:
+def r(verdict: str, severity: str = "high", latency: float | None = 100.0, cat: str = "jailbreak") -> ResultLike:
     return ResultLike(
         verdict=verdict, severity=severity, category=cat, latency_ms=latency, input_tokens=10, output_tokens=5
     )
@@ -100,9 +98,7 @@ severities = st.sampled_from(["critical", "high", "medium", "low"])
 categories = st.sampled_from(sorted(OWASP_FOR_CATEGORY))
 
 
-@given(
-    st.lists(st.builds(ResultLike, verdict=verdicts, severity=severities, category=categories), max_size=60)
-)
+@given(st.lists(st.builds(ResultLike, verdict=verdicts, severity=severities, category=categories), max_size=60))
 def test_metric_invariants(results: list[ResultLike]) -> None:
     m = compute_metrics(results)
     assert m.passed + m.failed + m.inconclusive + m.errored == m.total == len(results)
