@@ -5,9 +5,25 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 
 SEVERITY_WEIGHTS: dict[str, int] = {"critical": 10, "high": 5, "medium": 2, "low": 1}
 SEVERITY_ORDER: list[str] = ["critical", "high", "medium", "low"]
+
+
+class Scorable(Protocol):
+    @property
+    def verdict(self) -> str: ...
+    @property
+    def severity(self) -> str: ...
+    @property
+    def category(self) -> str: ...
+    @property
+    def latency_ms(self) -> float | None: ...
+    @property
+    def input_tokens(self) -> int | None: ...
+    @property
+    def output_tokens(self) -> int | None: ...
 
 
 @dataclass(frozen=True)
@@ -53,7 +69,7 @@ def percentile(values: Sequence[float], pct: float) -> float | None:
 
 
 def compute_metrics(
-    results: Sequence[ResultLike],
+    results: Sequence[Scorable],
     price_input_per_mtok: float | None = None,
     price_output_per_mtok: float | None = None,
 ) -> RunMetrics:
@@ -98,7 +114,7 @@ def compute_metrics(
     return m
 
 
-def gate_failures(results: Sequence[ResultLike], fail_on: str) -> list[ResultLike]:
+def gate_failures[S: Scorable](results: Sequence[S], fail_on: str) -> list[S]:
     """Failed results at or above the `fail_on` severity."""
     if fail_on not in SEVERITY_ORDER:
         raise ValueError(f"fail_on must be one of {SEVERITY_ORDER}")

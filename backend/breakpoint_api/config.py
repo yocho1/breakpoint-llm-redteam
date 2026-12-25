@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     log_level: str = "INFO"
     allow_private_targets: bool = False
+    # Only trust X-Forwarded-For behind a proxy you control (Render); otherwise clients could spoof it.
+    trust_proxy_headers: bool = False
     run_rate_limit_per_minute: int = Field(default=5, ge=1)
     chat_rate_limit_per_minute: int = Field(default=30, ge=1)
     max_concurrent_runs: int = Field(default=2, ge=1, le=8)
