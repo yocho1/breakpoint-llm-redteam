@@ -17,7 +17,8 @@ class Base(DeclarativeBase):
 
 def make_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
-        kwargs: dict[str, object] = {"connect_args": {"check_same_thread": False}}
+        # timeout: wait for SQLite's write lock instead of failing when a run and a request write at once.
+        kwargs: dict[str, object] = {"connect_args": {"check_same_thread": False, "timeout": 15}}
         if url in ("sqlite://", "sqlite:///:memory:"):
             kwargs["poolclass"] = StaticPool  # one shared in-memory DB across threads (tests)
         return create_engine(url, **kwargs)
