@@ -101,7 +101,12 @@ def list_targets(db: DB) -> list[TargetOut]:
     return [presenters.target_out(t) for t in rows]
 
 
-@router.post("/targets", response_model=TargetOut, status_code=201, responses={422: {"model": ErrorOut}})
+@router.post(
+    "/targets",
+    response_model=TargetOut,
+    status_code=201,
+    responses={422: {"model": ErrorOut, "description": "Validation error"}},
+)
 def create_target(body: TargetCreate, request: Request, db: DB) -> TargetOut:
     settings = state(request).services.settings
     if not template_has_placeholder(body.body_template):

@@ -1200,7 +1200,7 @@ export interface operations {
                     "application/json": components["schemas"]["TargetOut"];
                 };
             };
-            /** @description Unprocessable Entity */
+            /** @description Validation error */
             422: {
                 headers: {
                     [name: string]: unknown;
