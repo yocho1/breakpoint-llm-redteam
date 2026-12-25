@@ -1,5 +1,7 @@
 # BreakPoint
 
+[![CI](https://github.com/yocho1/breakpoint-llm-redteam/actions/workflows/ci.yml/badge.svg)](https://github.com/yocho1/breakpoint-llm-redteam/actions/workflows/ci.yml)
+
 **Find where your LLM chatbot breaks, fix it, and prove the fix worked.**
 
 BreakPoint sends 20 harmless attacks to a chatbot, mapped to the
