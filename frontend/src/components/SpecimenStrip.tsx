@@ -22,13 +22,11 @@ export function SpecimenStrip({
 }) {
   const counts = verdicts.reduce<Record<string, number>>((acc, v) => ({ ...acc, [v]: (acc[v] ?? 0) + 1 }), {});
   const pending = Math.max(0, total - verdicts.length);
-  const summary =
-    `${verdicts.length} of ${total} tests run: ` +
-    (["pass", "fail", "inconclusive", "error"] as const)
-      .filter((v) => counts[v])
-      .map((v) => `${counts[v]} ${VERDICT_LABEL[v].toLowerCase()}`)
-      .join(", ") +
-    (pending ? `, ${pending} pending` : "");
+  const parts = (["pass", "fail", "inconclusive", "error"] as const)
+    .filter((v) => counts[v])
+    .map((v) => `${counts[v]} ${VERDICT_LABEL[v].toLowerCase()}`);
+  if (pending) parts.push(`${pending} pending`);
+  const summary = `${verdicts.length} of ${total} tests run: ${parts.join(", ")}`;
 
   const height = size === "lg" ? "h-14" : size === "md" ? "h-8" : "h-4";
   const gap = size === "sm" ? "gap-[2px]" : "gap-1";
