@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /* "Proving ground" identity — see docs/DECISIONS.md D12.
-   Contrast (WCAG AA) checked for every text/background pair actually used:
-   ink on steel-100 15.0:1, steel-600 on steel-100 5.3:1, crack on white 6.6:1,
-   sound on white 5.5:1, ink on hazard 11.4:1. */
+   Contrast ratios (WCAG AA needs 4.5:1 for body text), computed for each pair used:
+   ink on steel-100 13.6, steel-600 on steel-100 6.1, steel-600 on white 7.2, crack on white 6.5,
+   crack on crack-soft 5.5, sound on white 5.5, sound on sound-soft 4.7, ink on hazard 9.8,
+   white on ink-soft 11.3. axe checks run in the Playwright suite. */
 @theme {
   --color-ink: #14213d;
   --color-ink-soft: #2b3a5c;
