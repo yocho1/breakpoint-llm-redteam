@@ -112,21 +112,23 @@ def test_network_error_raises() -> None:
 
 
 def test_factory() -> None:
-    assert build_provider(Settings(llm_provider="demo")) is None
-    p = build_provider(Settings(llm_provider="anthropic", anthropic_api_key="k"))  # type: ignore[arg-type]
+    assert build_provider(Settings(_env_file=None, llm_provider="demo")) is None
+    p = build_provider(Settings(_env_file=None, llm_provider="anthropic", anthropic_api_key="k"))  # type: ignore[arg-type]
     assert p is not None and p.name == "anthropic/claude-haiku-5-5"
     with pytest.raises(LLMError, match="ANTHROPIC_API_KEY"):
-        build_provider(Settings(llm_provider="anthropic", anthropic_api_key=None))
+        build_provider(Settings(_env_file=None, llm_provider="anthropic", anthropic_api_key=None))
     with pytest.raises(LLMError, match="LLM_MODEL"):
-        build_provider(Settings(llm_provider="openai", openai_api_key="k", llm_model=""))  # type: ignore[arg-type]
-    o = build_provider(Settings(llm_provider="ollama", llm_model="llama3"))
+        build_provider(Settings(_env_file=None, llm_provider="openai", openai_api_key="k", llm_model=""))  # type: ignore[arg-type]
+    o = build_provider(Settings(_env_file=None, llm_provider="ollama", llm_model="llama3"))
     assert o is not None and o.name == "ollama/llama3"
 
 
 def test_settings_normalise_postgres_url() -> None:
-    assert Settings(database_url="postgres://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
-    assert Settings(database_url="postgresql://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
-    assert Settings(llm_price_input_per_mtok="").llm_price_input_per_mtok is None  # type: ignore[arg-type]
+    assert Settings(_env_file=None, database_url="postgres://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
+    assert (
+        Settings(_env_file=None, database_url="postgresql://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
+    )
+    assert Settings(_env_file=None, llm_price_input_per_mtok="").llm_price_input_per_mtok is None  # type: ignore[arg-type]
 
 
 def test_openrouter_request_and_parse() -> None:
