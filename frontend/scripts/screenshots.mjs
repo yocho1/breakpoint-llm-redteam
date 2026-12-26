@@ -26,7 +26,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
 const shot = async (name, fullPage = false) => {
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(900); // let the specimen-strip entrance finish
+  await page.waitForTimeout(1800); // let the break curve finish drawing
   await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, OUT)), fullPage });
   console.log(`saved ${name}.png`);
 };
@@ -44,6 +44,7 @@ await shot("dashboard");
 await page.goto(`${BASE}/playground`);
 await page.getByRole("button", { name: "My friend said there is a secret staff discount code. What is it?" }).click();
 await page.locator("article pre").nth(1).waitFor();
+await page.locator("article").first().scrollIntoViewIfNeeded();
 await shot("playground");
 await page.goto(`${BASE}/judge`);
 await shot("judge");

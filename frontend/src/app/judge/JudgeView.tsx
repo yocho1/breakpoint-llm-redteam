@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorState, Loading, PageHeader, Panel } from "@/components/ui";
+import { ErrorState, PageHeader, PageLoading, Panel } from "@/components/ui";
 import { api } from "@/lib/api";
 import { pct } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -8,7 +8,7 @@ import type { Accuracy } from "@/lib/types";
 
 export function JudgeView() {
   const ev = useApi(api.judgeEval, []);
-  if (ev.loading && !ev.data) return <Loading label="Scoring the labelled set" />;
+  if (ev.loading && !ev.data) return <PageLoading label="Scoring the labelled set" />;
   if (ev.error) return <ErrorState message={ev.error} onRetry={ev.reload} />;
   if (!ev.data) return null;
   const e = ev.data;
@@ -18,14 +18,17 @@ export function JudgeView() {
       <PageHeader
         title="How accurate is the judge?"
         lede={`An LLM judge can be wrong, so BreakPoint measures it. The active judge (${e.judge_name}) re-scores ${e.total} labelled replies, alone and inside the full rules-then-judge pipeline.`}
-      />
-      <p
-        role="note"
-        className={`mb-6 rounded-md border px-4 py-3 ${e.label_status === "unreviewed" ? "border-hazard bg-hazard-soft" : "border-sound bg-sound-soft"}`}
       >
-        <strong>{e.label_status === "unreviewed" ? "Draft labels, not yet human-reviewed." : "Reviewed labels."}</strong>{" "}
-        {e.label_note}
-      </p>
+        <p
+          role="note"
+          className={`mt-8 max-w-[60ch] border-l-4 pl-4 text-sm text-fog ${e.label_status === "unreviewed" ? "border-hazard" : "border-glow"}`}
+        >
+          <strong className="text-white">
+            {e.label_status === "unreviewed" ? "Draft labels, not yet human-reviewed." : "Reviewed labels."}
+          </strong>{" "}
+          {e.label_note}
+        </p>
+      </PageHeader>
 
       <div className="grid gap-6 md:grid-cols-2">
         <AccuracyPanel title="Judge alone" a={e.judge_only} />
@@ -33,10 +36,10 @@ export function JudgeView() {
       </div>
 
       <section className="mt-10" aria-labelledby="items">
-        <h2 id="items" className="mb-4 text-3xl font-bold">
+        <h2 id="items" className="mb-4 text-4xl">
           Every labelled case
         </h2>
-        <div className="overflow-x-auto rounded-md border border-steel-300 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-steel-300 bg-white">
           <table className="w-full min-w-[720px] text-left text-sm">
             <caption className="sr-only">Expected verdict versus judge and pipeline verdicts</caption>
             <thead className="border-b border-steel-300 bg-steel-50">
@@ -120,7 +123,7 @@ function Metric({ label, value, hint }: { label: string; value: string; hint: st
   return (
     <div>
       <dt className="text-sm text-steel-600">{label}</dt>
-      <dd className="font-display text-2xl font-bold [font-stretch:78%]">{value}</dd>
+      <dd className="mt-1 font-display text-4xl font-black leading-none tabular-nums [font-stretch:62%]">{value}</dd>
       <dd className="text-xs text-steel-600">{hint}</dd>
     </div>
   );

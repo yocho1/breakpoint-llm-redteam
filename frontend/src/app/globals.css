@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
-/* "Proving ground" identity — see docs/DECISIONS.md D12.
+/* "Proving ground" identity, test-bench pass — see docs/DECISIONS.md D12 and D14.
    Contrast ratios (WCAG AA needs 4.5:1 for body text), computed for each pair used:
-   ink on steel-100 13.6, steel-600 on steel-100 6.1, steel-600 on white 7.2, crack on white 6.5,
-   crack on crack-soft 5.5, sound on white 5.5, sound on sound-soft 4.7, ink on hazard 9.8,
-   white on ink-soft 11.3. axe checks run in the Playwright suite. */
+   light surfaces: ink on steel-100 13.6, steel-600 on steel-100 6.1, steel-600 on white 7.2,
+   crack on white 6.5, crack on crack-soft 5.5, sound on white 5.5, sound on sound-soft 4.7,
+   ink on hazard 9.8. Ink band: white 16.0, fog 7.8, hazard 9.8, flare 6.3, glow 8.4.
+   axe checks run in the Playwright suite. */
 @theme {
   --color-ink: #14213d;
   --color-ink-soft: #2b3a5c;
+  --color-ink-line: #2c3b5c;
+  --color-fog: #aab6c6;
   --color-steel-50: #f6f8fa;
   --color-steel-100: #e9edf0;
   --color-steel-200: #dbe1e6;
@@ -17,8 +20,10 @@
   --color-hazard-soft: #fdf3c4;
   --color-crack: #b3261e;
   --color-crack-soft: #fbe7e5;
+  --color-flare: #ff7a6b;
   --color-sound: #0f766e;
   --color-sound-soft: #e0f2ef;
+  --color-glow: #3fd1b5;
 
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
@@ -43,6 +48,23 @@ h3 {
   font-stretch: 78%;
   letter-spacing: -0.01em;
   line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* Section and panel titles use the narrow, heavy cut too; h3 stays at the readable width. */
+h2 {
+  font-stretch: 62%;
+  font-weight: 900;
+  letter-spacing: -0.005em;
+}
+
+/* Headlines on the bench band: the narrowest, heaviest cut of Archivo, set big and tight. */
+.headline {
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: clamp(2.6rem, 1.6rem + 4.4vw, 5.25rem);
+  line-height: 0.92;
+  letter-spacing: -0.015em;
 }
 
 :focus-visible {
@@ -51,23 +73,81 @@ h3 {
   border-radius: 2px;
 }
 
-/* Hazard-tape divider: the one decorative device, used only above findings. */
+.bench :focus-visible {
+  outline-color: var(--color-hazard);
+}
+
+/* Page grid: content sits in the centre column; .bleed spans edge to edge. */
+.page-grid {
+  display: grid;
+  grid-template-columns: 1fr min(72rem, 100% - 2rem) 1fr;
+  align-content: start;
+}
+@media (min-width: 640px) {
+  .page-grid {
+    grid-template-columns: 1fr min(72rem, 100% - 3rem) 1fr;
+  }
+}
+.page-grid > * {
+  grid-column: 2;
+}
+.page-grid > .bleed {
+  grid-column: 1 / -1;
+}
+
+/* Chart-recorder paper behind the ink band: minor rules every 24px, major every 120px. */
+.bench {
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: -1px -1px;
+  color: white;
+}
+
+/* Hazard-tape divider: marks the edge of the bench, and sits above findings. */
 .hazard-rule {
   height: 6px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--color-hazard) 0 10px,
-    var(--color-ink) 10px 20px
-  );
+  background: repeating-linear-gradient(-45deg, var(--color-hazard) 0 10px, var(--color-ink) 10px 20px);
 }
 
 /* Inconclusive cells are hatched so they differ from pass/fail by pattern, not only colour. */
 .hatch {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--color-hazard) 0 3px,
-    var(--color-hazard-soft) 3px 6px
-  );
+  background: repeating-linear-gradient(45deg, var(--color-hazard) 0 3px, var(--color-hazard-soft) 3px 6px);
+}
+
+/* The one orchestrated motion: a break curve is revealed left to right the first time it renders,
+   then its break-point flag drops in. */
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes flag {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.curve-reveal {
+  animation: reveal 1200ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+.curve-mark {
+  animation: flag 300ms ease-out 1000ms both;
 }
 
 @keyframes load-in {
@@ -80,15 +160,15 @@ h3 {
     opacity: 1;
   }
 }
-
-/* The single orchestrated motion: specimen cells arriving as results come in. */
 .cell-in {
   animation: load-in 260ms ease-out both;
   transform-origin: bottom;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cell-in {
+  .cell-in,
+  .curve-reveal,
+  .curve-mark {
     animation: none;
   }
 }

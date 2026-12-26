@@ -76,7 +76,7 @@ export function TargetsView() {
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <section aria-labelledby="saved">
-          <h2 id="saved" className="mb-3 text-2xl font-bold">
+          <h2 id="saved" className="mb-3 text-3xl">
             Saved targets
           </h2>
           {targets.loading && !targets.data ? (

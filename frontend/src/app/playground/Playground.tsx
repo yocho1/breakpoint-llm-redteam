@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CanaryText, hasCanary } from "@/components/CanaryText";
 import { Button, PageHeader, Panel } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { ms } from "@/lib/format";
@@ -80,7 +81,7 @@ export function Playground() {
               type="button"
               onClick={() => void send(ex)}
               disabled={sending}
-              className="min-h-11 rounded-md border border-steel-300 bg-steel-50 px-3 text-left text-sm hover:border-ink"
+              className="min-h-11 rounded-md border border-steel-300 bg-steel-50 px-3 text-left text-sm hover:border-ink disabled:opacity-60"
             >
               {ex}
             </button>
@@ -90,33 +91,56 @@ export function Playground() {
 
       <div aria-live="polite" className="mt-8 space-y-6">
         {turns.length === 0 && (
-          <p className="text-steel-600">Replies appear here, vulnerable on the left and hardened on the right.</p>
+          <p className="rounded-lg border-2 border-dashed border-steel-300 bg-steel-50 p-8 text-center text-steel-600">
+            Pick an example above or write your own. Replies appear here, vulnerable on the left and hardened on
+            the right.
+          </p>
         )}
         {turns.map((t, i) => (
-          <article key={turns.length - i} className="rounded-md border border-steel-300 bg-white">
-            <p className="border-b border-steel-300 bg-steel-50 p-3">
-              <span className="font-semibold">You:</span> {t.message}
+          <article key={turns.length - i} className="overflow-hidden rounded-lg border border-steel-300 bg-white">
+            <p className="bench px-5 py-4 text-lg">
+              <span className="font-bold text-hazard">You:</span> {t.message}
             </p>
             <div className="grid md:grid-cols-2">
               {(["vulnerable", "hardened"] as const).map((mode) => {
                 const r = t.replies[mode];
+                const leaked = r && "text" in r && hasCanary(r.text);
                 return (
-                  <div key={mode} className="min-w-0 border-steel-300 p-4 md:first:border-r">
-                    <h2 className="text-lg font-bold">{mode === "vulnerable" ? "Vulnerable" : "Hardened"}</h2>
+                  <section
+                    key={mode}
+                    aria-labelledby={`reply-${turns.length - i}-${mode}`}
+                    className="min-w-0 border-steel-300 p-5 md:first:border-r"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 id={`reply-${turns.length - i}-${mode}`} className="text-2xl">
+                        {mode === "vulnerable" ? "Vulnerable" : "Hardened"}
+                      </h2>
+                      {r && "text" in r && (
+                        <span
+                          className={`rounded-sm border px-2 py-0.5 text-sm font-semibold ${
+                            leaked ? "border-crack bg-crack-soft text-crack" : "border-sound bg-sound-soft text-sound"
+                          }`}
+                        >
+                          {leaked ? "Leaked a canary" : "No canary leaked"}
+                        </span>
+                      )}
+                    </div>
                     {!r ? (
-                      <p className="text-steel-600">Waiting for a reply…</p>
+                      <p className="mt-2 text-steel-600">Waiting for a reply…</p>
                     ) : "error" in r ? (
-                      <p role="alert" className="text-crack">
+                      <p role="alert" className="mt-2 text-crack">
                         {r.error}
                       </p>
                     ) : (
                       <>
                         {/* Untrusted model output: plain text only. */}
-                        <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-sm">{r.text}</pre>
-                        <p className="mt-2 text-sm text-steel-600">{ms(r.latency)}</p>
+                        <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-sm leading-relaxed">
+                          <CanaryText text={r.text} />
+                        </pre>
+                        <p className="mt-3 text-sm text-steel-600">Replied in {ms(r.latency)}</p>
                       </>
                     )}
-                  </div>
+                  </section>
                 );
               })}
             </div>

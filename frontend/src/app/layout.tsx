@@ -26,24 +26,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <header className="border-b border-steel-300 bg-steel-50">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <Link href="/" className="flex items-center gap-2" aria-label="BreakPoint home">
+        <header className="bench border-b border-ink-line">
+          <div className="mx-auto flex min-h-18 max-w-[72rem] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 sm:px-6 lg:box-content">
+            <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="BreakPoint home">
               <Logo />
-              <span className="font-display text-2xl font-black [font-stretch:70%]">BreakPoint</span>
+              <span className="font-display text-[1.65rem] font-black leading-none tracking-tight [font-stretch:62%]">
+                BreakPoint
+              </span>
             </Link>
             <Suspense fallback={null}>
               <Nav />
             </Suspense>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+        <main id="main" className="page-grid flex-1 pb-16">
           {children}
         </main>
         <footer className="border-t border-steel-300 bg-steel-50">
-          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-sm text-steel-600 sm:px-6">
+          <div className="mx-auto flex max-w-[72rem] flex-wrap justify-between gap-2 px-4 py-5 text-sm text-steel-600 sm:px-6 lg:box-content">
             <p>Test only chatbots you own or are authorised to test.</p>
-            <a className="underline" href="https://github.com/yocho1/breakpoint-llm-redteam">
+            <a className="underline underline-offset-2 hover:text-ink" href="https://github.com/yocho1/breakpoint-llm-redteam">
               Source on GitHub
             </a>
           </div>
@@ -56,9 +58,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 function Logo() {
   // A test specimen with a fracture through it.
   return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
-      <rect x="3" y="2" width="20" height="22" rx="3" fill="#14213d" />
-      <polyline points="14,2 11,10 16,15 10,24" fill="none" stroke="#f5c518" strokeWidth="2.6" />
+    <svg width="30" height="30" viewBox="0 0 26 26" aria-hidden>
+      <rect x="3" y="2" width="20" height="22" rx="3" fill="#f5c518" />
+      <polyline points="14,2 11,10 16,15 10,24" fill="none" stroke="#14213d" strokeWidth="2.8" />
     </svg>
   );
 }

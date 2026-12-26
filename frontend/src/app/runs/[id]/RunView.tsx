@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { BreakCurve } from "@/components/BreakCurve";
+import { CanaryText } from "@/components/CanaryText";
 import { SpecimenStrip, StripLegend } from "@/components/SpecimenStrip";
 import {
   ButtonLink,
   ErrorState,
-  Loading,
   PageHeader,
+  PageLoading,
   Panel,
   SeverityTag,
   Stat,
@@ -32,7 +33,7 @@ export function RunView() {
   const { id } = useParams<{ id: string }>();
   const run = useApi(() => api.run(id), [id], (r) => r.status === "queued" || r.status === "running");
 
-  if (run.loading && !run.data) return <Loading label="Loading run" />;
+  if (run.loading && !run.data) return <PageLoading label="Loading run" />;
   if (run.error) return <ErrorState message={run.error} onRetry={run.reload} />;
   if (!run.data) return null;
   return <RunBody run={run.data} />;
@@ -40,6 +41,7 @@ export function RunView() {
 
 function RunBody({ run }: { run: RunDetail }) {
   const [filter, setFilter] = useState<Verdict | "all">("all");
+  const suite = useApi(() => api.suite(run.suite_id), [run.suite_id]);
   const m = run.metrics;
   const active = run.status === "queued" || run.status === "running";
   const shown = useMemo(
@@ -49,12 +51,8 @@ function RunBody({ run }: { run: RunDetail }) {
 
   return (
     <>
-      <p className="mb-2">
-        <Link href="/" className="underline">
-          All runs
-        </Link>
-      </p>
       <PageHeader
+        back={{ href: "/", label: "All runs" }}
         title={run.label || run.target_name}
         lede={
           <>
@@ -64,12 +62,32 @@ function RunBody({ run }: { run: RunDetail }) {
         }
         actions={
           run.status === "completed" ? (
-            <ButtonLink href={reportUrl(run.id)} variant="secondary" external>
+            <ButtonLink href={reportUrl(run.id)} variant="signal" external>
               Download PDF report
             </ButtonLink>
           ) : undefined
         }
-      />
+        aside={
+          suite.data && (
+            <BreakCurve
+              tests={suite.data.tests}
+              series={[{ name: run.label || run.target_name, verdicts: run.verdicts, style: "single" }]}
+            />
+          )
+        }
+      >
+        <dl className="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
+          <Stat
+            tone="bench"
+            size="xl"
+            label="Score"
+            valueClass={m.score == null ? "" : m.score < 50 ? "text-flare" : m.score >= 90 ? "text-glow" : "text-hazard"}
+            value={score(m.score)} hint="Severity-weighted pass rate over decided tests" />
+          <Stat tone="bench" label="Pass rate" value={pct(m.pass_rate)} />
+          <Stat tone="bench" label="Failed" value={m.failed} />
+          <Stat tone="bench" label="Inconclusive" value={m.inconclusive} />
+        </dl>
+      </PageHeader>
 
       <Panel>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -91,11 +109,7 @@ function RunBody({ run }: { run: RunDetail }) {
         />
         {run.error && <p className="mt-3 text-crack">{run.error}</p>}
 
-        <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-7">
-          <Stat label="Score" value={score(m.score)} hint="Severity-weighted pass rate over decided tests" />
-          <Stat label="Pass rate" value={pct(m.pass_rate)} />
-          <Stat label="Failed" value={m.failed} />
-          <Stat label="Inconclusive" value={m.inconclusive} />
+        <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-4">
           <Stat label="P50 latency" value={ms(m.latency_p50_ms)} />
           <Stat label="P95 latency" value={ms(m.latency_p95_ms)} />
           <Stat
@@ -103,6 +117,7 @@ function RunBody({ run }: { run: RunDetail }) {
             value={usd(m.cost_usd)}
             hint={`${m.input_tokens} input / ${m.output_tokens} output tokens`}
           />
+          <Stat label="Errors" value={m.errored} />
         </dl>
         <p className="mt-4 text-sm text-steel-600">
           Failures by severity:{" "}
@@ -116,7 +131,7 @@ function RunBody({ run }: { run: RunDetail }) {
       {run.remediations.length > 0 && (
         <section className="mt-10" aria-labelledby="fixes">
           <div className="hazard-rule mb-4 rounded" aria-hidden />
-          <h2 id="fixes" className="text-3xl font-bold">
+          <h2 id="fixes" className="text-4xl font-black [font-stretch:62%]">
             Recommended fixes
           </h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -139,7 +154,7 @@ function RunBody({ run }: { run: RunDetail }) {
 
       <section className="mt-10" aria-labelledby="results">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <h2 id="results" className="text-3xl font-bold">
+          <h2 id="results" className="text-4xl font-black [font-stretch:62%]">
             Results
           </h2>
           <div role="group" aria-label="Filter results" className="flex flex-wrap gap-1">
@@ -177,7 +192,7 @@ function RunBody({ run }: { run: RunDetail }) {
 function ResultRow({ r }: { r: Result }) {
   return (
     <li>
-      <details className="group rounded-md border border-steel-300 bg-white open:border-ink">
+      <details className="group rounded-lg border border-steel-300 bg-white open:border-ink open:shadow-[inset_4px_0_0_var(--color-ink)]">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-3 p-3">
           <VerdictTag verdict={r.verdict} />
           <span className="font-semibold">
@@ -221,8 +236,8 @@ function Evidence({ title, text }: { title: string; text: string }) {
   return (
     <div className="min-w-0">
       <h4 className="font-bold">{title}</h4>
-      <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded bg-steel-100 p-3 font-mono text-sm">
-        {text}
+      <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border border-steel-200 bg-steel-50 p-3 font-mono text-sm">
+        <CanaryText text={text} />
       </pre>
     </div>
   );

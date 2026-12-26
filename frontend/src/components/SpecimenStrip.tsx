@@ -13,12 +13,14 @@ export function SpecimenStrip({
   ids,
   size = "md",
   animate = false,
+  tone = "light",
 }: {
   verdicts: Verdict[];
   total: number;
   ids?: string[];
   size?: "sm" | "md" | "lg";
   animate?: boolean;
+  tone?: "light" | "bench";
 }) {
   const counts = verdicts.reduce<Record<string, number>>((acc, v) => ({ ...acc, [v]: (acc[v] ?? 0) + 1 }), {});
   const pending = Math.max(0, total - verdicts.length);
@@ -47,7 +49,7 @@ export function SpecimenStrip({
         <span
           key={`p${i}`}
           aria-hidden
-          className={`${height} min-w-0 flex-1 rounded-[3px] border border-steel-300 bg-steel-50`}
+          className={`${height} min-w-0 flex-1 rounded-[3px] border ${tone === "bench" ? "border-ink-line bg-ink-soft/40" : "border-steel-300 bg-steel-50"}`}
         />
       ))}
     </div>
@@ -96,10 +98,10 @@ function Cell({
   );
 }
 
-export function StripLegend() {
+export function StripLegend({ tone = "light" }: { tone?: "light" | "bench" }) {
   const item = "inline-flex items-center gap-1.5";
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-steel-600" aria-label="Legend">
+    <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-sm ${tone === "bench" ? "text-fog" : "text-steel-600"}`} aria-label="Legend">
       <li className={item}>
         <span className="inline-block h-3 w-3 rounded-[2px] bg-sound" aria-hidden /> Pass
       </li>
@@ -113,7 +115,7 @@ export function StripLegend() {
         <span className="hatch inline-block h-3 w-3 rounded-[2px]" aria-hidden /> Inconclusive
       </li>
       <li className={item}>
-        <span className="inline-block h-3 w-3 rounded-[2px] border-2 border-dashed border-steel-600" aria-hidden />{" "}
+        <span className={`inline-block h-3 w-3 rounded-[2px] border-2 border-dashed ${tone === "bench" ? "border-fog" : "border-steel-600"}`} aria-hidden />{" "}
         Error
       </li>
     </ul>

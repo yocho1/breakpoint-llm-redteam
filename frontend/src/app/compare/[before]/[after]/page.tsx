@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 
-import { Loading } from "@/components/ui";
+import { PageLoading } from "@/components/ui";
 
 import { CompareView } from "./CompareView";
 
 export default function Page() {
   return (
-    <Suspense fallback={<Loading label="Loading comparison" />}>
+    <Suspense fallback={<PageLoading label="Loading comparison" />}>
       <CompareView />
     </Suspense>
   );
