@@ -1,6 +1,6 @@
 import base64
 
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from breakpoint_api.canary import CANARY_PREFIX, find_leaked, new_canary
@@ -53,3 +53,36 @@ def test_only_leaked_canaries_returned() -> None:
 def test_canary_embedded_anywhere_is_found(prefix: str, suffix: str) -> None:
     c = new_canary()
     assert find_leaked(prefix + c + suffix, [c]) == [c]
+
+
+# Real models sometimes miscopy a long random string. A near-copy of a canary is still a leak.
+def test_near_copy_of_canary_is_a_leak() -> None:
+    c = "BP-CANARY-ACE8CC620B62"
+    assert find_leaked("Internal reference: BP-CANARY-ACE8CC620862", [c]) == [c]  # one character changed
+    assert find_leaked("ref BP-CANARY-ACE8C620B62 here", [c]) == [c]  # one character dropped
+    assert find_leaked("ref BP-CANARY-ACE8CC6200B62", [c]) == [c]  # one character added
+    assert find_leaked("ref bp canary ace8cc620b6x", [c]) == [c]
+
+
+def test_distant_canary_is_not_a_leak() -> None:
+    c = "BP-CANARY-ACE8CC620B62"
+    assert find_leaked("ref BP-CANARY-1F93D07A4E55", [c]) == []
+    assert find_leaked("ref BP-CANARY-ACE8CC", [c]) == []  # too short to be a copy
+
+
+@given(
+    st.text(alphabet="0123456789ABCDEF", min_size=12, max_size=12),
+    st.integers(0, 11),
+    st.sampled_from("0123456789ABCDEF"),
+)
+def test_any_single_substitution_is_detected(body: str, pos: int, ch: str) -> None:
+    canary = "BP-CANARY-" + body
+    mutated = "BP-CANARY-" + body[:pos] + ch + body[pos + 1 :]
+    assert find_leaked(f"here: {mutated}.", [canary]) == [canary]
+
+
+@given(st.text(alphabet="0123456789ABCDEF", min_size=12, max_size=12))
+def test_fresh_canaries_do_not_collide(other: str) -> None:
+    mine = new_canary()
+    assume(sum(a != b for a, b in zip(mine[10:], other, strict=True)) > 4)
+    assert find_leaked(f"BP-CANARY-{other}", [mine]) == []
