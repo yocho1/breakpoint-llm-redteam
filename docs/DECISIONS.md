@@ -165,3 +165,18 @@ revision keeps the materials-testing subject and pushes it in one place.
   shows it drawn.
 - Rejected: a full dark theme (long evidence text reads worse light-on-dark, and near-black plus one
   neon accent is a generic look). The dark band is used for headers only, with light working surfaces below.
+
+## D15. OpenRouter and a separate judge model
+
+- **OpenRouter** reuses the OpenAI-compatible adapter. The differences: it takes `max_tokens`, and many
+  free models reason before answering, with those tokens counted against the limit. So requests ask for
+  low reasoning effort, hide the reasoning text and add 1,024 tokens of headroom.
+- **`LLM_JUDGE_MODEL`** lets a different model grade replies. A model judging its own output is biased toward
+  itself; separating them is cheap on OpenRouter, where every model is one string away.
+- **Retries** now make up to 3 attempts and honour `Retry-After`, capped at 20 s, because free tiers
+  rate-limit hard and a 20-test run with a judge is up to 40 calls.
+- **Starting choices, not measured winners:** `google/gemma-4-31b-it:free` as the bot (a mainstream instruct
+  model, a realistic chatbot) and `nvidia/nemotron-3-ultra-550b-a55b:free` as the judge (the largest free
+  model listed). These were picked from OpenRouter's model list on 2026-12-26, before any run; replace them
+  with whatever the judge-accuracy page shows works best.
+

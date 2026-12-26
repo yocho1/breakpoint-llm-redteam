@@ -52,7 +52,7 @@ flowchart LR
     DEMO[ShopBot demo<br/>vulnerable / hardened]
     HTTP[Your HTTP endpoint<br/>SSRF guard + IP pinning]
   end
-  LLM[(LLM provider<br/>Anthropic / OpenAI / Ollama<br/>or demo simulation)]
+  LLM[(LLM provider<br/>Anthropic / OpenAI / OpenRouter / Ollama<br/>or demo simulation)]
   DB[(PostgreSQL<br/>SQLite locally)]
   YAML[[Versioned YAML suites]]
   CLI[CLI gate in CI]
@@ -81,7 +81,7 @@ backend/
     suites/owasp-llm-core.yaml   versioned test suite (20 tests)
     scoring/                     rules.py, judge.py, engine.py, metrics.py
     targets/                     demo_bot.py, http_target.py, ssrf.py
-    llm/providers.py             Anthropic, OpenAI, Ollama adapters (plain httpx)
+    llm/providers.py             Anthropic, OpenAI, OpenRouter, Ollama adapters (plain httpx)
     runner.py  jobs.py           run execution and background jobs
     routes/api.py  schemas.py    REST API and typed contracts
     report_pdf.py  judge_eval.py cli.py
@@ -120,7 +120,7 @@ cd frontend && npm ci && npm run dev     # open http://localhost:3000
 `"ownership_confirmed": true`) and run
 `uv run python -m breakpoint_api.cli run --target-config my-bot.json --fail-on high --json results.json`.
 
-**Use a real model:** set `LLM_PROVIDER=anthropic|openai|ollama` plus the key and `LLM_MODEL` (see `.env.example`).
+**Use a real model:** set `LLM_PROVIDER=anthropic|openai|openrouter|ollama` plus the key and `LLM_MODEL`, and optionally `LLM_JUDGE_MODEL` so a different model grades the replies (see `.env.example`). OpenRouter's `:free` models work at no cost.
 The demo bot then wraps the real model and the judge becomes an LLM judge.
 
 **Tests:** `bash backend/scripts/check.sh` (ruff, mypy strict, pytest) and `cd frontend && npm run test:e2e`.
