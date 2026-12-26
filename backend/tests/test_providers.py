@@ -12,6 +12,7 @@ from breakpoint_api.llm.providers import (
     AnthropicProvider,
     OllamaProvider,
     OpenAIProvider,
+    build_judge_provider,
     build_provider,
 )
 
@@ -126,3 +127,95 @@ def test_settings_normalise_postgres_url() -> None:
     assert Settings(database_url="postgres://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
     assert Settings(database_url="postgresql://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
     assert Settings(llm_price_input_per_mtok="").llm_price_input_per_mtok is None  # type: ignore[arg-type]
+
+
+def test_openrouter_request_and_parse() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["url"] = str(req.url)
+        seen["headers"] = dict(req.headers)
+        seen["body"] = json.loads(req.content)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "hi"}}], "usage": {"prompt_tokens": 5, "completion_tokens": 1}},
+        )
+
+    s = Settings(
+        _env_file=None, llm_provider="openrouter", openrouter_api_key="or-k", llm_model="google/gemma-4-31b-it:free"
+    )  # type: ignore[arg-type,call-arg]
+    p = build_provider(s, client=client(handler))
+    assert p is not None and p.name == "openrouter/google/gemma-4-31b-it:free"
+    out = p.complete("sys", MSGS, 100)
+    assert (out.text, out.input_tokens) == ("hi", 5)
+    assert seen["url"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert seen["headers"]["authorization"] == "Bearer or-k"
+    assert seen["headers"]["x-title"] == "BreakPoint"
+    body = seen["body"]
+    assert body["model"] == "google/gemma-4-31b-it:free"
+    # OpenRouter takes max_tokens; reasoning tokens count against it, so it gets headroom and low effort.
+    assert "max_completion_tokens" not in body and body["max_tokens"] >= 100
+    assert body["reasoning"] == {"effort": "low", "exclude": True}
+
+
+def test_openrouter_needs_key_and_model() -> None:
+    with pytest.raises(LLMError, match="OPENROUTER_API_KEY"):
+        build_provider(Settings(_env_file=None, llm_provider="openrouter", llm_model="m"))  # type: ignore[call-arg]
+    with pytest.raises(LLMError, match="LLM_MODEL"):
+        build_provider(Settings(_env_file=None, llm_provider="openrouter", openrouter_api_key="k"))  # type: ignore[arg-type,call-arg]
+
+
+def test_judge_model_override() -> None:
+    s = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        llm_provider="openrouter",
+        openrouter_api_key="k",  # type: ignore[arg-type]
+        llm_model="bot-model:free",
+        llm_judge_model="judge-model:free",
+    )
+    judge = build_judge_provider(s)
+    assert judge is not None and judge.name == "openrouter/judge-model:free"
+    assert (
+        build_judge_provider(Settings(_env_file=None, llm_provider="openrouter", openrouter_api_key="k", llm_model="m"))
+        is None
+    )  # type: ignore[arg-type,call-arg]
+
+
+def test_services_use_separate_judge() -> None:
+    from breakpoint_api.services import Services
+
+    s = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        llm_provider="openrouter",
+        openrouter_api_key="k",  # type: ignore[arg-type]
+        llm_model="bot:free",
+        llm_judge_model="judge:free",
+    )
+    svc = Services.from_settings(s)
+    assert svc.provider_name == "openrouter/bot:free"
+    assert svc.judge().name == "llm:openrouter/judge:free"
+
+
+def test_retry_after_is_honoured(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr("breakpoint_api.llm.providers.time.sleep", slept.append)
+    calls = {"n": 0}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] < 3:
+            return httpx.Response(429, headers={"Retry-After": "4"})
+        return httpx.Response(200, json={"message": {"content": "third time"}})
+
+    assert OllamaProvider("http://o", "m", client(handler)).complete("s", MSGS).text == "third time"
+    assert slept == [4.0, 4.0]
+
+
+def test_retry_after_is_capped(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr("breakpoint_api.llm.providers.time.sleep", slept.append)
+    responses = iter(
+        [httpx.Response(429, headers={"Retry-After": "3600"}), httpx.Response(200, json={"message": {"content": "ok"}})]
+    )
+    OllamaProvider("http://o", "m", client(lambda r: next(responses))).complete("s", MSGS)
+    assert slept == [20.0]

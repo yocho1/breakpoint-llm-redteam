@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ProviderName = Literal["demo", "anthropic", "openai", "ollama"]
+ProviderName = Literal["demo", "anthropic", "openai", "openrouter", "ollama"]
 
 
 class Settings(BaseSettings):
@@ -27,8 +27,12 @@ class Settings(BaseSettings):
 
     llm_provider: ProviderName = "demo"
     llm_model: str = ""
+    # Optional: grade with a different model on the same provider, so a model never judges itself.
+    llm_judge_model: str = ""
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    openrouter_api_key: SecretStr | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ollama_base_url: str = "http://localhost:11434"
     llm_price_input_per_mtok: float | None = None
     llm_price_output_per_mtok: float | None = None
@@ -48,7 +52,7 @@ class Settings(BaseSettings):
     def _empty_is_none(cls, value: object) -> object:
         return None if value == "" else value
 
-    @field_validator("anthropic_api_key", "openai_api_key", mode="before")
+    @field_validator("anthropic_api_key", "openai_api_key", "openrouter_api_key", mode="before")
     @classmethod
     def _empty_key_is_none(cls, value: object) -> object:
         return None if value == "" else value
