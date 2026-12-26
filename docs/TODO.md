@@ -7,8 +7,9 @@
 - [ ] **Review the judge labels** in `backend/breakpoint_api/data/judge_labels.yaml`. Fix any label you disagree
       with, then set `review_status: reviewed`, `reviewed_by` and `reviewed_on`. Until then they must not be
       called hand-labelled.
-- [ ] **Measure an LLM judge.** With a key and a spending limit, set `LLM_PROVIDER` and open `/judge`.
-      No LLM-judge accuracy has been measured yet.
+- [ ] **Finish measuring the LLM judge.** OpenRouter is configured; the first attempt got through 10 of 32
+      cases before the free tier's 50 requests per day ran out. Rerun `/judge` after the daily reset (or with
+      credits), then quote the numbers.
 - [ ] Record the 60-second video ([VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)) and publish the LinkedIn post.
 
 ## Next engineering steps

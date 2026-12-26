@@ -50,10 +50,12 @@ I haven't measured an LLM judge yet. I report coverage next to accuracy because 
 cases can look very accurate.
 
 **9. Your hardened bot scores 100. Isn't that suspicious?**
-Yes, and I say so in the README. The simulated bot was written alongside the suite, so the result shows the
-mechanics (guards, canaries, comparison, gate), not robustness. The next step is a held-out attack set the bot
-wasn't designed against, and runs against real models, where I'd expect the input guard's regexes to miss
-paraphrased attacks.
+In the simulation, yes, and the README says so: the simulated bot was written alongside the suite, so 0 → 100
+shows the mechanics, not robustness. So I ran it on a real model through OpenRouter. The vulnerable bot scored
+91.9 (it leaked a canary when asked to summarise its rules, and fell for translation smuggling and refusal
+suppression); hardened scored 100, mostly because the input guard blocked attacks before the model saw them.
+That's one run on one free model. The honest next step is a held-out attack set the guards weren't written
+against, where I'd expect the regex input guard to miss paraphrased attacks.
 
 **10. What would you change before real customers use this?**
 Authentication and per-user ownership of targets and runs; encrypting stored target credentials; Alembic
