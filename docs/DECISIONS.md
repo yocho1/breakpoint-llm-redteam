@@ -145,3 +145,23 @@ hairlines, identical rounded cards, all-caps eyebrows) was used as a checklist o
 
 Auth/multi-tenancy (single-user portfolio tool; noted as the first thing to add for a hosted multi-user version),
 multi-turn attacks, streaming responses, automatic attack generation. Each is in `docs/TODO.md`.
+
+## D14. Visual identity, second pass: the test bench
+
+D12's palette and fonts were right but the result read as a tidy admin panel. Feedback: "not wow". The
+revision keeps the materials-testing subject and pushes it in one place.
+
+- **Test-bench band.** Every page opens on an ink (`#14213D`) band with faint graph-paper rules, like
+  chart-recorder paper. Light-on-dark colours were computed against ink: white 16.0, fog `#AAB6C6` 7.8,
+  hazard 9.8, flare `#FF7A6B` 6.3, glow `#3FD1B5` 8.4 (all above 4.5:1).
+- **Break curve (the signature).** Each run is drawn as a load-test curve. It starts at 100% integrity and
+  steps down by each failed test's severity weight, in suite order, with a fracture mark at the first failure,
+  which is the run's *break point*. The dashboard overlays the latest vulnerable and hardened runs; the
+  compare page overlays before and after. The specimen strip stays as the per-test view. Lines differ by
+  stroke (before dashed, after solid) and are labelled at their ends, not only by colour.
+- **Type does the work.** Headlines use Archivo at its narrowest width (62) and heaviest weight, set large
+  and tight; body stays Atkinson Hyperlegible. Mono is used only for evidence (prompts and replies).
+- **One motion.** The curve draws once when it first renders. Everything else is static; reduced motion
+  shows it drawn.
+- Rejected: a full dark theme (long evidence text reads worse light-on-dark, and near-black plus one
+  neon accent is a generic look). The dark band is used for headers only, with light working surfaces below.
